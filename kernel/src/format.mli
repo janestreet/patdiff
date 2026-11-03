@@ -113,6 +113,17 @@ module Annotation_gutter : sig
   val create : width:int -> render:(side -> string) -> t
 end
 
+module Rendered_row : sig
+  (** A pane's side is [None] where it has no source line on this row: padding opposite a
+      one-sided change, or a pane whose text ran out while the other pane wrapped. *)
+  type 'text t =
+    { text : 'text
+    ; prev_side : Annotation_gutter.side option
+    ; next_side : Annotation_gutter.side option
+    }
+  [@@deriving fields ~getters, sexp_of]
+end
+
 module Location_style : sig
   type t =
     | Diff

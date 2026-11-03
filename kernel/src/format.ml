@@ -182,6 +182,15 @@ module Annotation_gutter = struct
   ;;
 end
 
+module Rendered_row = struct
+  type 'text t =
+    { text : 'text
+    ; prev_side : Annotation_gutter.side option
+    ; next_side : Annotation_gutter.side option
+    }
+  [@@deriving fields ~getters, sexp_of]
+end
+
 module Location_style = struct
   type t =
     | Diff

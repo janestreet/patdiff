@@ -198,7 +198,15 @@ module Make (Output_impls : Output_impls) = struct
         let formatted_hunks = ranges_to_strings ~rules ~output hunks in
         let blocks_rev = ref [] in
         let f_line side line =
-          let rendered = annotation_gutter.render side ^ line in
+          let text = annotation_gutter.render side ^ line in
+          (* [build_unified] does not wrap, so every row starts a source line. *)
+          let prev_side, next_side =
+            match (side : Format.Annotation_gutter.side) with
+            | Prev _ -> Some side, None
+            | Next _ -> None, Some side
+            | Same _ | Unified _ -> Some side, Some side
+          in
+          let rendered = { Format.Rendered_row.text; prev_side; next_side } in
           match !blocks_rev with
           | hd :: tl -> blocks_rev := (rendered :: hd) :: tl
           | [] -> blocks_rev := [ rendered ] :: !blocks_rev
@@ -336,28 +344,31 @@ module Make (Output_impls : Output_impls) = struct
         let prev_line_num, next_line_num = Side_by_side.Line_info.numbers line in
         let blank_annotation = create_padding annotation_width in
         (* A [Same] line-info with non-[`Same] segments is a [Replace] pair collapsed by
-           [align_replace_lines]; render it as [Prev] left / [Next] right. *)
-        let pane_annotations =
+           [align_replace_lines]; treat it as [Prev] left / [Next] right. *)
+        let prev_side, next_side =
           match line with
           | Prev _ ->
             (match prev_line_num with
-             | Some line -> render_annotation (Prev { line }), blank_annotation
-             | None -> blank_annotation, blank_annotation)
+             | Some line -> Some (Format.Annotation_gutter.Prev { line }), None
+             | None -> None, None)
           | Next _ ->
             (match next_line_num with
-             | Some line -> blank_annotation, render_annotation (Next { line })
-             | None -> blank_annotation, blank_annotation)
+             | Some line -> None, Some (Format.Annotation_gutter.Next { line })
+             | None -> None, None)
           | Same (prev_segs, next_segs) ->
             (match prev_line_num, next_line_num with
              | Some prev, Some next
                when Side_by_side.Line.any_non_same prev_segs
                     || Side_by_side.Line.any_non_same next_segs ->
-               ( render_annotation (Prev { line = prev })
-               , render_annotation (Next { line = next }) )
+               Some (Prev { line = prev }), Some (Next { line = next })
              | Some prev, Some next ->
-               let s = render_annotation (Same { prev; next }) in
-               s, s
-             | _ -> blank_annotation, blank_annotation)
+               let side : Format.Annotation_gutter.side = Same { prev; next } in
+               Some side, Some side
+             | _ -> None, None)
+        in
+        let pane_annotations =
+          let render = Option.value_map ~default:blank_annotation ~f:render_annotation in
+          render prev_side, render next_side
         in
         let style = get_diff_style line ~rules ~output in
         List.mapi lines ~f:(fun i (left, right) ->
@@ -376,9 +387,14 @@ module Make (Output_impls : Output_impls) = struct
           let lpad = create_padding (Int.max 0 (width - Side_by_side.Line.width left)) in
           let ltext = Side_by_side.Line.styled_string ~output ~style left in
           let rtext = Side_by_side.Line.styled_string ~output ~style right in
+          let side_if_present side pane =
+            if wrapped && Side_by_side.Line.width pane = 0 then None else side
+          in
+          let prev_side = side_if_present prev_side left
+          and next_side = side_if_present next_side right in
           let left = lannot ^ lnum ^ lgut ^ ltext ^ lpad in
           let right = rannot ^ rnum ^ rgut ^ rtext |> String.rstrip in
-          left, right)
+          { Format.Rendered_row.text = left, right; prev_side; next_side })
       ;;
 
       let build_side_by_side
@@ -503,7 +519,7 @@ module Make (Output_impls : Output_impls) = struct
          | Html -> print "<pre style=\"font-family:consolas,monospace\">");
         let middle_divider = make_divider output in
         insert_filenames ();
-        List.iter lines ~f:(fun (left, right) ->
+        List.iter lines ~f:(fun { Format.Rendered_row.text = left, right; _ } ->
           String.concat [ left; middle_divider; right ] |> print);
         match output with
         | Output.Ansi | Ascii -> ()
@@ -1836,7 +1852,7 @@ module Make (Output_impls : Output_impls) = struct
     in
     let middle_divider = Output_ops.Double_column.make_divider output in
     let body_lines =
-      List.map lines ~f:(fun (left, right) ->
+      List.map lines ~f:(fun { Format.Rendered_row.text = left, right; _ } ->
         String.concat [ left; middle_divider; right ])
     in
     String.concat ~sep:"\n" (filename_lines @ body_lines)

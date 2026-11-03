@@ -3,4 +3,4 @@
  (public_name patdiff.ansi_text)
  (libraries angstrom core_extended.appendable_list core uucp)
  (preprocess
-  (pps ppx_jane)))
+  (pps ppx_jane -compare-require-explicit-locality)))

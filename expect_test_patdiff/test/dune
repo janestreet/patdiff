@@ -2,4 +2,4 @@
  (name expect_test_patdiff_tests)
  (libraries core expect_test_helpers_base expect_test_patdiff)
  (preprocess
-  (pps ppx_jane)))
+  (pps ppx_jane -compare-require-explicit-locality)))

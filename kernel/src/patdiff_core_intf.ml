@@ -60,7 +60,7 @@ module type S = sig
     -> rules:Format.Rules.t
     -> output:Output.t
     -> Hunks.t
-    -> string list list
+    -> string Format.Rendered_row.t list list
 
   (** Renders both sides of each line for a double-column diff, preserving the structure
       of the hunk list (which usually comes from [refine_structured]).
@@ -75,7 +75,7 @@ module type S = sig
     -> wrap_or_truncate:[ `wrap | `truncate | `neither ]
     -> output:Output.t
     -> ([ `Next | `Prev | `Same ] * string) list Patience_diff.Hunk.t list
-    -> (string * string) list list
+    -> (string * string) Format.Rendered_row.t list list
 
   (** Print a hunk list (usually from [diff] or [refine]) as a single-column diff. *)
   val print_unified

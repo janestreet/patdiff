@@ -41,7 +41,7 @@ module T = struct
 end
 
 include T
-include Comparable.Make (T)
+include Comparable.Make [@mode local] (T)
 
 let turn_off = function
   | Reset -> None

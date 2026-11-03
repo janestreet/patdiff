@@ -4,14 +4,11 @@ module Unix = Core_unix
 include Patdiff_kernel.Compare_core
 include Make (Patdiff_core)
 
-(* Returns a Hunk.t list, ready to be printed *)
-let compare_files (config : Configuration.t) ~prev_file ~next_file =
-  let prev = In_channel.read_all (File_name.real_name_exn prev_file) in
-  let next = In_channel.read_all (File_name.real_name_exn next_file) in
+let compare_diff_inputs config ~prev ~next =
   Comparison_result.create
     config
-    ~prev:{ name = File_name.display_name prev_file; text = prev }
-    ~next:{ name = File_name.display_name next_file; text = next }
+    ~prev
+    ~next
     ~compare_assuming_text:(fun config ~prev ~next ->
       let prev_lines, prev_file_newline = File_helpers.lines_of_contents prev.text in
       let next_lines, next_file_newline = File_helpers.lines_of_contents next.text in
@@ -23,24 +20,46 @@ let compare_files (config : Configuration.t) ~prev_file ~next_file =
       Private.compare_lines config ~prev:prev_lines ~next:next_lines)
 ;;
 
+module Diff_input_plus = struct
+  (* Diff input which additionally remembers the real name of the file, for the purpose of
+     possibly computing mtimes later. *)
+  type t =
+    { name : File_name.t
+    ; text : string
+    }
+
+  let diff_input ({ name; text } : t) : Diff_input.t =
+    { name = File_name.display_name name; text }
+  ;;
+end
+
+let read_diff_input file_name =
+  let text = In_channel.read_all (File_name.real_name_exn file_name) in
+  ({ name = file_name; text } : Diff_input_plus.t)
+;;
+
+(* Returns a Hunk.t list, ready to be printed *)
+let compare_files (config : Configuration.t) ~prev_file ~next_file =
+  let prev = read_diff_input prev_file in
+  let next = read_diff_input next_file in
+  ( (prev, next)
+  , compare_diff_inputs
+      config
+      ~prev:(Diff_input_plus.diff_input prev)
+      ~next:(Diff_input_plus.diff_input next) )
+;;
+
 (* Print hunks to stdout *)
-let print hunks ~file_names ~(config : Configuration.t) =
-  let prev_file, next_file = file_names in
+let print hunks ~inputs ~(config : Configuration.t) =
+  let (prev : Diff_input_plus.t), (next : Diff_input_plus.t) = inputs in
   if Comparison_result.has_no_diff hunks
   then (
     if config.double_check
     then (
-      match
-        Unix.system
-          (sprintf
-             "cmp -s %s %s"
-             (Sys.quote (File_name.real_name_exn prev_file))
-             (Sys.quote (File_name.real_name_exn next_file)))
-      with
-      | Ok () -> ()
-      | Error (`Exit_non_zero 1) ->
-        printf "There are no differences except those filtered by your settings\n%!"
-      | Error _ -> ()))
+      match String.( = ) prev.text next.text with
+      | true -> ()
+      | false ->
+        printf "There are no differences except those filtered by your settings\n%!"))
   else if (* Only print if -quiet is not set *)
           not config.quiet
   then (
@@ -53,14 +72,14 @@ let print hunks ~file_names ~(config : Configuration.t) =
         "%s\n"
         (File_helpers.binary_different_message
            ~config
-           ~prev_file
+           ~prev_file:prev.name
            ~prev_is_binary
-           ~next_file
+           ~next_file:next.name
            ~next_is_binary)
     | Hunks hunks ->
       Patdiff_core.print_unified
         hunks
-        ~file_names
+        ~file_names:(prev.name, next.name)
         ~output
         ~rules
         ~location_style:config.location_style
@@ -68,15 +87,15 @@ let print hunks ~file_names ~(config : Configuration.t) =
       Patdiff_core.print_side_by_side
         ?width_override:config.width_override
         hunks
-        ~file_names
+        ~file_names:(prev.name, next.name)
         ~rules
         ~wrap_or_truncate:(Option.value config.side_by_side ~default:`wrap)
         ~output)
 ;;
 
 let diff_files_internal (config : Configuration.t) ~prev_file ~next_file =
-  let hunks = compare_files ~prev_file ~next_file config in
-  print hunks ~file_names:(prev_file, next_file) ~config;
+  let (prev, next), hunks = compare_files ~prev_file ~next_file config in
+  print hunks ~inputs:(prev, next) ~config;
   if Comparison_result.has_no_diff hunks then `Same else `Different
 ;;
 
@@ -156,13 +175,13 @@ let rec diff_dirs_internal (config : Configuration.t) ~prev_dir ~next_dir ~file_
     let next_file = File_name.append next_dir file in
     if is_reg prev_file && is_reg next_file
     then (
-      let hunks = compare_files ~prev_file ~next_file config in
+      let (prev, next), hunks = compare_files ~prev_file ~next_file config in
       if not (Comparison_result.has_no_diff hunks)
       then (
         exit_code := `Different;
         (* Print the diff if not -quiet *)
         match config.quiet with
-        | false -> print hunks ~file_names:(prev_file, next_file) ~config
+        | false -> print hunks ~inputs:(prev, next) ~config
         | true ->
           printf
             !"Files %{File_name#hum} and %{File_name#hum} differ\n%!"

@@ -277,7 +277,11 @@ let command =
          "shallow"
          ~doc:" When comparing directories, don't recurse into subdirs"
      and double_check_opt =
-       flag_no_arg "double-check" ~doc:" If files seem identical, double check with cmp"
+       flag_no_arg
+         "double-check"
+         ~doc:
+           " print a message if the produced diff is empty while the files are not \
+            identical (e.g. whitespace-only changes)"
      and mask_uniques_opt =
        flag_no_arg
          "mask-uniques"

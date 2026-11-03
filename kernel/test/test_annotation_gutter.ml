@@ -45,7 +45,7 @@ let%expect_test "build_unified threads side+line through annotation_gutter" =
     ~rules:strip_rules
     ~output:Ascii
     hunks
-  |> List.iter ~f:(List.iter ~f:print_endline);
+  |> List.iter ~f:(List.iter ~f:(fun row -> print_endline row.Format.Rendered_row.text));
   [%expect
     {|
     S1    alpha
@@ -75,7 +75,7 @@ let%expect_test "build_unified emits `Same for context lines and `Prev/`Next for
     ~rules:strip_rules
     ~output:Ascii
     hunks
-  |> List.iter ~f:(List.iter ~f:print_endline);
+  |> List.iter ~f:(List.iter ~f:(fun row -> print_endline row.Format.Rendered_row.text));
   [%expect
     {|
     S1   ctx1
@@ -108,7 +108,7 @@ let%expect_test "build_unified across multiple hunks emits each hunk's lines \
     hunks
   |> List.iteri ~f:(fun i hunk_lines ->
     if i > 0 then print_endline "---";
-    List.iter hunk_lines ~f:print_endline);
+    List.iter hunk_lines ~f:(fun row -> print_endline row.Format.Rendered_row.text));
   [%expect
     {|
     S1   a1
@@ -152,9 +152,9 @@ let%expect_test "build_unified Unified range (produce_unified_lines:true) emits 
     hunks
   |> List.iter
        ~f:
-         (List.iter ~f:(fun line ->
+         (List.iter ~f:(fun row ->
             (* Strip ANSI escapes so the snapshot is readable. *)
-            print_endline (Ansi_text.strip line)));
+            print_endline (Ansi_text.strip row.Format.Rendered_row.text)));
   [%expect {| U1 !|Foo bar buzz |}]
 ;;
 
@@ -187,9 +187,9 @@ let%expect_test "build_unified Unified line carries diverged prev/next line numb
     hunks
   |> List.iter
        ~f:
-         (List.iter ~f:(fun line ->
+         (List.iter ~f:(fun row ->
             (* Strip ANSI escapes so the snapshot is readable. *)
-            print_endline (Ansi_text.strip line)));
+            print_endline (Ansi_text.strip row.Format.Rendered_row.text)));
   [%expect
     {|
     P1  -|extra_line
@@ -219,7 +219,8 @@ let%expect_test "build_side_by_side renders gutter on both panes and shrinks pan
       ~output:Ascii
       hunks
     |> List.concat_map ~f:(fun block ->
-      List.map block ~f:(fun (l, r) -> [%string "%{l}|%{r}"]))
+      List.map block ~f:(fun { Format.Rendered_row.text = l, r; _ } ->
+        [%string "%{l}|%{r}"]))
   in
   print_endline "without gutter:";
   List.iter (render_with ()) ~f:print_endline;
@@ -312,7 +313,8 @@ let%expect_test "build_side_by_side wrapping: gutter renders on the first row on
     ~output:Ascii
     hunks
   |> List.concat_map ~f:(fun block ->
-    List.map block ~f:(fun (l, r) -> [%string "%{l}|%{r}"]))
+    List.map block ~f:(fun { Format.Rendered_row.text = l, r; _ } ->
+      [%string "%{l}|%{r}"]))
   |> List.iter ~f:print_endline;
   [%expect
     {|
@@ -354,7 +356,8 @@ let%expect_test "build_side_by_side aligned-replace pair: gutter splits to Prev 
     ~output:Ascii
     hunks
   |> List.concat_map ~f:(fun block ->
-    List.map block ~f:(fun (l, r) -> [%string "%{l}|%{r}"]))
+    List.map block ~f:(fun { Format.Rendered_row.text = l, r; _ } ->
+      [%string "%{l}|%{r}"]))
   |> List.iter ~f:print_endline;
   [%expect
     {| P1 1 !|abc def ghi                                          |N1 1 !|abc XYZ ghi |}]
@@ -428,5 +431,88 @@ let%expect_test "public output_to_string_side_by_side forwards annotation_gutter
     P2 2 -|beta                                                 |
                                                                 |N2 2 +|BETA
     S3 3   gamma                                                |S3 3   gamma
+    |}]
+;;
+
+let%expect_test "build_side_by_side reports the side each pane of a row came from" =
+  (* Only the left line is long enough to wrap, so the second row is a continuation on the
+     left and padding on the right. *)
+  let long = String.init 60 ~f:(fun _ -> 'a') in
+  let prev = to_array ("ctx\n" ^ long ^ "\ntail") in
+  let next = to_array "ctx\nshort\ntail" in
+  let hunks =
+    Patdiff_core.diff
+      ~context:1
+      ~line_big_enough:3
+      ~keep_ws:true
+      ~find_moves:false
+      ~prev
+      ~next
+    |> Patdiff_core.unrefined_structured
+  in
+  let side_by_side_rows =
+    Patdiff_core.build_side_by_side
+      ~width_override:60
+      ~rules:strip_rules
+      ~wrap_or_truncate:`wrap
+      ~output:Ascii
+      hunks
+    |> List.concat
+  in
+  List.iter
+    side_by_side_rows
+    ~f:(fun { Format.Rendered_row.text = l, r; prev_side; next_side } ->
+      print_s
+        [%message
+          ""
+            ~left:(String.strip l : string)
+            ~right:(String.strip r : string)
+            (prev_side : Format.Annotation_gutter.side option)
+            (next_side : Format.Annotation_gutter.side option)]);
+  [%expect
+    {|
+    ((left  "1   ctx")
+     (right "1   ctx")
+     (prev_side ((
+       Same
+       (prev 1)
+       (next 1))))
+     (next_side ((
+       Same
+       (prev 1)
+       (next 1)))))
+    ((left "2 -|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+     (right "")
+     (prev_side ((Prev (line 2))))
+     (next_side ()))
+    ((left  aaaa)
+     (right "")
+     (prev_side ((Prev (line 2))))
+     (next_side ()))
+    ((left  "")
+     (right "2 +|short")
+     (prev_side ())
+     (next_side ((Next (line 2)))))
+    ((left  "3   tail")
+     (right "3   tail")
+     (prev_side ((
+       Same
+       (prev 3)
+       (next 3))))
+     (next_side ((
+       Same
+       (prev 3)
+       (next 3)))))
+    |}];
+  List.iter side_by_side_rows ~f:(fun row ->
+    let l, r = row.text in
+    print_endline (l ^ "|||" ^ r));
+  [%expect
+    {|
+    1   ctx                                                     |||1   ctx
+    2 -|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|||
+        aaaa                                                    |||
+                                                                |||2 +|short
+    3   tail                                                    |||3   tail
     |}]
 ;;

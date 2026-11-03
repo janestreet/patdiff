@@ -41,7 +41,7 @@ Only report whether files differ, don't print the actual differences.
 When comparing directories, don't recurse into subdirectories. Simply compare the files and directories in the immediate directories.  If two subdirectories have the same name but different contents, enabling this option will cause them to be reported as such but treated as the same.
 
 \fB-double-check\fP
-If files seem the same, double check with 'cmp'.  If they are not actually identical, report so, but still exit 0.
+Print a message if the produced diff is empty while the files are not identical (e.g. whitespace-only changes). Still exit with exit code 0.
 
 \fBmask-uniques\fP
 When comparing directories, don't diff unique files against /dev/null.  This is useful if you know the contents of the unique files and don't need to see the contents of the entire file.
