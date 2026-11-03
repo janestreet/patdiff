@@ -3,13 +3,13 @@ open! Core
 type action =
   | Set
   | Reset
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type t =
   { modes : int list
   ; action : action
   }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 let quickcheck_generator =
   let open Base_quickcheck.Generator.Let_syntax in

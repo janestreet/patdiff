@@ -24,13 +24,13 @@
 type action =
   | Set (** Enable the mode (h) *)
   | Reset (** Disable the mode (l) *)
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type t =
   { modes : int list (** The mode number(s) being set or reset *)
   ; action : action
   }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (** Make a [Private_mode.t] from parsed CSI parameters if possible. For example the
     parser, when handling:

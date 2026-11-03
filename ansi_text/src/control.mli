@@ -23,7 +23,7 @@ type t =
       { params : int option list
       ; terminal : char
       }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (** Make a [Control.t] from parsed CSI parameters. For example the parser, when handling:
     {v "\027[;5H" v}

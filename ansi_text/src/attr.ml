@@ -37,7 +37,7 @@ module T = struct
     | Font of int
     | Ideogram of int
     | Other of int list [@quickcheck.do_not_generate]
-  [@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+  [@@deriving compare, equal, quickcheck, sexp]
 end
 
 include T

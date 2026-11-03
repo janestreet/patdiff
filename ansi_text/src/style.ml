@@ -1,6 +1,6 @@
 open! Core
 
-type t = Attr.t list [@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = Attr.t list [@@deriving compare, equal, quickcheck, sexp]
 
 let of_sgr_params params =
   let codes = List.filter_opt params in

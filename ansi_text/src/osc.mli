@@ -30,10 +30,9 @@ type command =
   | Set_icon_name of string (** OSC 1: Set icon name *)
   | Set_working_directory of string (** OSC 7: Set current working directory *)
   | Other of string (** Other OSC commands we don't specifically handle *)
-[@@deriving compare ~localize, equal ~localize, sexp]
+[@@deriving compare, equal, sexp]
 
-type t = { command : command }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = { command : command } [@@deriving compare, equal, quickcheck, sexp]
 
 val of_payload : string -> t
 val to_string : t -> string

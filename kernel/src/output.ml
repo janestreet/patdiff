@@ -6,7 +6,7 @@ type t =
   | Ansi
   | Ascii
   | Html
-[@@deriving compare ~localize, sexp]
+[@@deriving compare, sexp]
 
 let implies_unrefined t =
   match t with

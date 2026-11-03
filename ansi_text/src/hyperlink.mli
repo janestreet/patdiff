@@ -5,7 +5,7 @@ open! Core
 type t =
   | Start of string (** The string encodes the url. *)
   | End
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 val to_string : t -> string
 val to_string_hum : t -> string

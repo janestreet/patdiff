@@ -14,7 +14,7 @@ type t =
   (** nF sequence: ESC + intermediates (0x20-0x2F) + final (0x30-0x7E).
       https://en.wikipedia.org/wiki/ANSI_escape_code#nF_Escape_sequences *)
   | Incomplete (** We parsed an ESC not followed by any of the above. *)
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (** Construct a [Csi] by recombining the components the parser split apart. *)
 val of_csi : ?private_prefix:char -> string -> terminal:char -> t

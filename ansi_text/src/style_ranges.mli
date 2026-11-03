@@ -3,10 +3,10 @@ type range =
   ; end_ : int
   ; style : Style.t
   }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (*** An ordered collection of styles that each apply to a specific range of text. *)
-type t = range list [@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = range list [@@deriving compare, equal, quickcheck, sexp]
 
 (** Identifies ranges for as many styles as possible. Also returns a list of the remaining
     styles and control-codes that couldn't be accounted for. *)

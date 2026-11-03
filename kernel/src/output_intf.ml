@@ -26,7 +26,7 @@ module type Output = sig
     | Ansi
     | Ascii
     | Html
-  [@@deriving compare ~localize, sexp]
+  [@@deriving compare, sexp]
 
   val implies_unrefined : t -> bool
   val flag : t option Command.Param.t

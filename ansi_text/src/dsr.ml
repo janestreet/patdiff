@@ -4,10 +4,9 @@ type query =
   | Device_status
   | Cursor_position
   | Other of int
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
-type t = { query : query }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = { query : query } [@@deriving compare, equal, quickcheck, sexp]
 
 let quickcheck_generator =
   let open Base_quickcheck.Generator in

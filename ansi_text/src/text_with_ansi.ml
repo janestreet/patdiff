@@ -4,9 +4,9 @@ type element =
   [ Ansi.t
   | `Text of Text.t
   ]
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
-type t = element list [@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = element list [@@deriving compare, equal, quickcheck, sexp]
 
 let width t =
   List.sum (module Int) t ~f:(function

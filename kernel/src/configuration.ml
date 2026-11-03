@@ -43,11 +43,12 @@ type t =
   ; next_alt : string option
   ; location_style : Format.Location_style.t
   ; warn_if_no_trailing_newline_in_both : bool
-       [@default warn_if_no_trailing_newline_in_both_default] [@sexp_drop_default.equal]
+       [@default warn_if_no_trailing_newline_in_both_default]
+       [@sexp_drop_default.equal.local]
   ; side_by_side : [ `wrap | `truncate ] option
   ; width_override : int option
   }
-[@@deriving compare ~localize, fields ~iterators:(iter, map), sexp_of]
+[@@deriving compare, fields ~iterators:(iter, map), sexp_of]
 
 let invariant t =
   Invariant.invariant t [%sexp_of: t] (fun () ->

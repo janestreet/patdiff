@@ -4,4 +4,4 @@
  (libraries ansi_text base.composition_infix core core_kernel.pairing_heap
    patience_diff re)
  (preprocess
-  (pps ppx_jane)))
+  (pps ppx_jane -compare-require-explicit-locality)))

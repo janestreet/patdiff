@@ -6,7 +6,7 @@ type t =
   | Fp of char
   | Nf of string
   | Incomplete
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (* Custom quickcheck generator that produces valid escape sequences *)
 let quickcheck_generator =

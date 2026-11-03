@@ -4,14 +4,14 @@ type clear_line =
   | To_line_end
   | To_line_start
   | Whole_line
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type clear_screen =
   | To_screen_end
   | To_screen_start
   | Whole_screen
   | Screen_and_scrollback
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type t =
   | CursorUp of int option
@@ -30,7 +30,7 @@ type t =
       { params : int option list
       ; terminal : char
       }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (* Custom quickcheck generator that only produces valid CSI sequences. ANSI CSI parameters
    must be non-negative integers. *)

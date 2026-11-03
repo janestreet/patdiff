@@ -15,7 +15,7 @@ type t =
   | `Control of Control.t
   | `Unknown of Unknown_esc.t
   ]
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (** Dispatches to [Style], [Control], [Private_mode], [Dsr], or [Unknown] depending on the
     parameters string and the initial and final characters. *)

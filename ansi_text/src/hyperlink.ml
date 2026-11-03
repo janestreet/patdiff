@@ -3,7 +3,7 @@ open! Core
 type t =
   | Start of string
   | End
-[@@deriving compare ~localize, equal ~localize, sexp]
+[@@deriving compare, equal, sexp]
 
 (* Custom quickcheck generator that only produces valid OSC 8 hyperlink URLs. URLs must
    not contain control characters (0x00-0x1F), DEL (0x7F), or the ST terminator ESC \ *)

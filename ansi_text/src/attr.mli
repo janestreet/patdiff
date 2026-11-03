@@ -41,7 +41,7 @@ type t =
   | Font of int (** 0-10; default font is 0 (rarely supported) *)
   | Ideogram of int (** 0-5; no ideograms is 5 (rarely supported) *)
   | Other of int list
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (** Gives an attribute that turns off the given atribute (if applicable). *)
 val turn_off : t -> t option

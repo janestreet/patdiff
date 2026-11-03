@@ -5,10 +5,9 @@ type command =
   | Set_icon_name of string
   | Set_working_directory of string
   | Other of string
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
-type t = { command : command }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = { command : command } [@@deriving compare, equal, quickcheck, sexp]
 
 let quickcheck_generator =
   let open Base_quickcheck.Generator in

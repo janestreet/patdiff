@@ -4,14 +4,14 @@ type formatting =
   [ `Style of Style.t
   | `Hyperlink of Hyperlink.t
   ]
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type emulation =
   [ `Private_mode of Private_mode.t
   | `Osc of Osc.t
   | `Dsr of Dsr.t
   ]
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 type t =
   [ formatting
@@ -19,7 +19,7 @@ type t =
   | `Control of Control.t
   | `Unknown of Unknown_esc.t
   ]
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
 (* Final bytes that correspond to [Control] sequences we understand *)
 let is_control_final_byte = function

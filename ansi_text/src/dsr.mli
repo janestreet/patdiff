@@ -21,10 +21,9 @@ type query =
   | Cursor_position (** {v ESC[6n v}
                         - Query cursor position *)
   | Other of int (** Other DSR query with numeric parameter *)
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+[@@deriving compare, equal, quickcheck, sexp]
 
-type t = { query : query }
-[@@deriving compare ~localize, equal ~localize, quickcheck, sexp]
+type t = { query : query } [@@deriving compare, equal, quickcheck, sexp]
 
 val of_params : int option list -> t option
 val to_string : t -> string

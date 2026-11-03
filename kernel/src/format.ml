@@ -9,7 +9,7 @@ module Rule = struct
       { text : string
       ; styles : Style.t list
       }
-    [@@deriving compare ~localize, sexp_of]
+    [@@deriving compare, sexp_of]
 
     let create ?(styles = []) text = { text; styles }
     let blank = create ""
@@ -21,7 +21,7 @@ module Rule = struct
     ; suf : Affix.t
     ; styles : Style.t list
     }
-  [@@deriving compare ~localize, fields ~iterators:map, sexp_of]
+  [@@deriving compare, fields ~iterators:map, sexp_of]
 
   let create ?(pre = Affix.blank) ?(suf = Affix.blank) styles = { pre; suf; styles }
   let blank = create []
@@ -63,7 +63,7 @@ module Rules = struct
     ; added_in_move : Rule.t
     ; line_unified_in_move : Rule.t
     }
-  [@@deriving compare ~localize, fields ~iterators:map, sexp_of]
+  [@@deriving compare, fields ~iterators:map, sexp_of]
 
   module Color_palette = struct
     type t =
@@ -182,13 +182,22 @@ module Annotation_gutter = struct
   ;;
 end
 
+module Rendered_row = struct
+  type 'text t =
+    { text : 'text
+    ; prev_side : Annotation_gutter.side option
+    ; next_side : Annotation_gutter.side option
+    }
+  [@@deriving fields ~getters, sexp_of]
+end
+
 module Location_style = struct
   type t =
     | Diff
     | Omake
     | None
     | Separator
-  [@@deriving bin_io, compare ~localize, quickcheck, enumerate, equal ~localize, sexp]
+  [@@deriving bin_io, compare, quickcheck, enumerate, equal, sexp]
 
   let to_string = function
     | Diff -> "diff"
